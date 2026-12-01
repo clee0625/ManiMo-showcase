@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grip it, don't break it — ManiMo</title>
+<meta name="description" content="EC601 ManiMo, Boston University: teaching a rescue robot, from scratch, to grasp objects it has never seen, with deep reinforcement learning in simulation, then on a real robot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F7F6F2;--ink:#1B2430;--muted:#3A4552;--line:#C9CDD2;--accent:#C2560A;--blue:#16467D;--blue-bg:#E4ECF6;--warm-bg:#FDF1E4;--card:#FFFFFF;--link:#1F5FA8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14181E;--ink:#E8EAED;--muted:#A9B1BC;--line:#38404A;--accent:#F08A3C;--blue:#8DB8EA;--blue-bg:#1D2836;--warm-bg:#2C2218;--card:#1B2028;--link:#8DB8EA}}
+:root[data-theme="dark"]{--bg:#14181E;--ink:#E8EAED;--muted:#A9B1BC;--line:#38404A;--accent:#F08A3C;--blue:#8DB8EA;--blue-bg:#1D2836;--warm-bg:#2C2218;--card:#1B2028;--link:#8DB8EA}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Helvetica Neue",Arial,sans-serif;font-size:18px;line-height:1.55}
+a{color:var(--link)}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+header{padding:56px 0 28px;border-bottom:4px solid var(--ink)}
+.kicker{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-size:14px}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-size:clamp(38px,8vw,72px);line-height:1;letter-spacing:-.02em;margin:10px 0 14px}
+.lede{font-size:clamp(18px,2.4vw,22px);color:var(--muted);margin:0 0 14px;max-width:46em}
+.byline{font-weight:600}.byline span{font-weight:400;color:var(--muted)}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{display:inline-block;padding:9px 16px;border:2px solid var(--ink);text-decoration:none;color:var(--ink);font-weight:600;background:var(--card)}
+.btn.primary{border-color:var(--accent);color:var(--accent)}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+h2{font-family:"Space Grotesk",Inter,sans-serif;font-size:30px;margin:0 0 14px}
+h2 .n{color:var(--accent);margin-right:8px}
+h3{font-family:"Space Grotesk",Inter,sans-serif;font-size:21px;margin:22px 0 6px}
+.video{position:relative;padding-top:56.25%;background:#000;border:3px solid var(--ink)}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vids{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.video.soon{background:var(--card);border-style:dashed}.video.soon span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:600}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);border:3px solid var(--ink);margin-top:14px;max-width:560px}
+.trio div{padding:14px 6px;text-align:center}.trio div+div{border-left:3px solid var(--ink)}
+.trio small{display:block;color:var(--muted);font-size:14px}.trio b{font-family:"Space Grotesk",Inter,sans-serif;font-size:22px}
+.loose{background:var(--blue-bg)}.loose b{color:var(--blue)}.tight{background:var(--warm-bg)}.tight b{color:var(--accent)}.right{background:var(--card)}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{border:2px solid var(--ink);background:var(--card);padding:12px 16px;display:flex;gap:14px;align-items:baseline}
+.steps li .n{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;color:var(--accent);font-size:22px;min-width:18px}
+.steps li.hl{border-color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+figure{margin:0}figure img{width:100%;display:block;border:3px solid var(--ink)}
+figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+.net{display:grid;gap:8px}
+.net div{border:2px solid var(--ink);background:var(--card);padding:10px 14px}.net div.hl{border-color:var(--accent)}
+.net small{display:block;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-size:12px}
+.stages{border-left:5px solid var(--accent);padding-left:16px;margin:0;list-style:none}
+.stages li{padding:7px 0;border-bottom:1px solid var(--line)}.stages li:last-child{border-bottom:0}
+table{border-collapse:collapse;width:100%;max-width:520px}
+td{padding:8px 0;border-bottom:1px solid var(--line)}td.v{text-align:right;font-weight:700}
+.pos{color:var(--blue)}.neg{color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;max-width:560px}
+.stat{background:var(--card);border:3px solid var(--ink);padding:14px 16px}
+.stat b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:44px;line-height:1.05;color:var(--accent)}
+.note{font-size:15px;color:var(--muted)}
+.callout{border:3px solid var(--accent);background:var(--card);padding:14px 16px;margin-top:14px}
+.scale{background:var(--blue-bg);padding:16px 18px}
+.scale p{margin:4px 0}
+.rec{background:var(--warm-bg);padding:18px 20px}
+.chart{max-width:560px}
+.chart svg{width:100%;height:auto;display:block}
+.code{display:grid;gap:8px}
+.code div{border-left:4px solid var(--line);padding:4px 0 4px 12px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+footer{padding:28px 0 48px;color:var(--muted);font-size:15px}
+@media (max-width:720px){.two,.vids{grid-template-columns:1fr}body{font-size:17px}.stat b{font-size:36px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+<div class="kicker">EC601 · ManiMo · Boston University</div>
+<h1>Grip it, don't break it</h1>
+<p class="lede">Teaching a rescue robot, from scratch, to grasp objects it has never seen: deep reinforcement learning in simulation, then on a real robot.</p>
+<div class="byline">Cheongjae Lee · Seunghyun Sun <span>· Electrical &amp; Computer Engineering</span></div>
+<div class="links">
+<a class="btn primary" href="#videos">Watch the videos</a>
+<a class="btn" href="https://github.com/clee0625/ManiMo-showcase">Code on GitHub</a>
+</div>
+</header>
+
+<section id="videos">
+<h2>Videos</h2>
+<div class="vids">
+<figure><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/GNd_WP0xiPE" title="The very first Isaac Sim test" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div><figcaption><strong>1 · The very first Isaac Sim test</strong></figcaption></figure>
+<figure><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/3i7WgWg2fgU" title="Bad results" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div><figcaption><strong>2 · Bad results</strong>: what went wrong along the way</figcaption></figure>
+<figure><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/QJ6MgV2CbgA" title="Fair results" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div><figcaption><strong>3 · Fair results</strong></figcaption></figure>
+<figure><div class="video soon"><span>Coming after final testing</span></div><figcaption><strong>4 · Demo on the real robot</strong></figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2><span class="n">1</span>Why</h2>
+<p>At a rescue site every object is different: heavy or light, hard or fragile.</p>
+<div class="trio" role="img" aria-label="Too loose: drops. Just right: lifts. Too tight: breaks.">
+<div class="loose"><small>too loose</small><b>drops</b></div>
+<div class="right"><small>just right</small><b>lifts</b></div>
+<div class="tight"><small>too tight</small><b>breaks</b></div>
+</div>
+</section>
+
+<section>
+<h2><span class="n">2</span>What we add</h2>
+<p>A learned grasp that decides <strong>how to approach, close and lift</strong> each object. Built <strong>from scratch</strong>: no pre-trained foundation model.</p>
+</section>
+
+<section>
+<h2><span class="n">3</span>How</h2>
+<ol class="steps">
+<li><span class="n">1</span><span><strong>One robot</strong> in Isaac Sim + ROS 2: build and test the pick-up</span></li>
+<li class="hl"><span class="n">2</span><span><strong>Mass training</strong> on BU SCC: 4,096 robots per job, job after job</span></li>
+<li><span class="n">3</span><span><strong>Back to one robot</strong> in simulation to check it</span></li>
+<li><span class="n">4</span><span><strong>Real Hiwonder LanderPi</strong>: 5-joint arm, 2-finger gripper</span></li>
+</ol>
+<div class="two" style="margin-top:22px">
+<figure><img src="images/landerpi.jpg" alt="The real Hiwonder LanderPi robot on a workbench, arm folded, with a green test cube in front of it" loading="lazy"><figcaption>The real Hiwonder LanderPi, with a test cube.</figcaption></figure>
+<figure><img src="images/sim_egg.jpg" alt="Isaac Sim: the LanderPi robot with its arm raised and a green egg on the floor in front of it" loading="lazy"><figcaption>Isaac Sim: the LanderPi and the egg (green).</figcaption></figure>
+</div>
+
+<h3>How it learns</h3>
+<div class="net">
+<div><small>35 inputs</small>joint angles and speeds · gripper · object position, size, shape · fingertip position</div>
+<div class="hl"><small>Small neural network</small>35 → 64 → 64 → 6 · 6,854 weights · trained with PPO</div>
+<div><small>6 outputs, 30× a second</small>5 arm joints · open / close · on the robot's Raspberry Pi 5</div>
+</div>
+
+<h3>How training changed</h3>
+<p class="note">Each stage starts from the last model and adds one thing.</p>
+<ol class="stages">
+<li><strong>1 Reach</strong> · move the gripper to the object</li>
+<li><strong>2 Lift</strong> · close on a cube and lift it</li>
+<li><strong>3 More shapes</strong> · balls and cans, 1.5–4 cm, 10–80 g, slippery to grippy</li>
+<li><strong>4 No cheating</strong> · penalty for lifting against its own body</li>
+<li><strong>5 Home pose</strong> · start like the real robot, then egg shapes</li>
+</ol>
+
+<h3>Points per step</h3>
+<table>
+<tr><td>Holding it at lift height</td><td class="v pos">+10</td></tr>
+<tr><td>Arm wandering while holding</td><td class="v neg">−20</td></tr>
+<tr><td>Dropping it</td><td class="v neg">−15</td></tr>
+<tr><td>Slipping in the fingers</td><td class="v neg">−6</td></tr>
+</table>
+
+<h3>Training at scale</h3>
+<div class="scale">
+<p>One GPU simulates all 4,096 robots at once: about <strong>62,000 robot-steps per second</strong>.</p>
+<p>One update = 4,096 robots × 24 steps = <strong>98,304 tries</strong>.</p>
+<p>Final model: about <strong>56,000 updates</strong>, ≈ 5.5 billion tries.</p>
+</div>
+</section>
+
+<section>
+<h2><span class="n">4</span>Results</h2>
+<div class="stats">
+<div class="stat"><b>~97%</b>lift the cube</div>
+<div class="stat"><b>~90%</b>grasp, return, still holding</div>
+</div>
+<p class="note">Arm-up start model, simulation, 2,048 robots × 900 steps.</p>
+<div class="callout"><strong>On the real robot:</strong> see the live demo.</div>
+</section>
+
+<section>
+<h2><span class="n">5</span>What we found</h2>
+<h3>More training ≠ better</h3>
+<div class="chart">
+<svg viewBox="0 0 800 470" role="img" aria-label="Line chart: clean lifts from the home pose were 79% with no extra training, 87% after 91 rounds, 83% after 141, 76% after 191 and 38% after 300">
+<line x1="90" y1="390" x2="780" y2="390" stroke="currentColor" stroke-width="3"/>
+<line x1="90" y1="273" x2="780" y2="273" stroke="#8A93A0" stroke-opacity=".4" stroke-width="2"/>
+<line x1="90" y1="156" x2="780" y2="156" stroke="#8A93A0" stroke-opacity=".4" stroke-width="2"/>
+<line x1="90" y1="39" x2="780" y2="39" stroke="#8A93A0" stroke-opacity=".4" stroke-width="2"/>
+<g font-family="Inter, sans-serif" font-size="28" fill="currentColor" opacity=".75">
+<text x="74" y="400" text-anchor="end">0%</text><text x="74" y="283" text-anchor="end">33%</text><text x="74" y="166" text-anchor="end">67%</text><text x="74" y="49" text-anchor="end">100%</text>
+<text x="90" y="432" text-anchor="middle">0</text><text x="299" y="432" text-anchor="middle">91</text><text x="529" y="432" text-anchor="middle">191</text><text x="780" y="432" text-anchor="end">300</text>
+<text x="435" y="466" text-anchor="middle">extra training rounds</text>
+</g>
+<polyline points="90,112 299,86 414,98 529,122 780,256" fill="none" stroke="#1F5FA8" stroke-width="7"/>
+<circle cx="90" cy="112" r="11" fill="#1F5FA8"/><circle cx="299" cy="86" r="13" fill="#C2560A"/><circle cx="414" cy="98" r="11" fill="#1F5FA8"/><circle cx="529" cy="122" r="11" fill="#1F5FA8"/><circle cx="780" cy="256" r="11" fill="#1F5FA8"/>
+<g font-family="Inter, sans-serif" font-weight="700" font-size="30" fill="currentColor">
+<text x="90" y="92">79%</text><text x="299" y="62" text-anchor="middle" fill="#C2560A">87% best</text><text x="770" y="232" text-anchor="end">38%</text>
+</g>
+</svg>
+</div>
+<p class="note">Clean lifts (lifted, never dropped), 512 simulated robots.</p>
+<p><strong>Each stage is tested; we keep the best, not the last.</strong></p>
+
+<h3>It learns to cheat</h3>
+<p>One model scored "lifts" by pinning the object against its own body: 92% of its lifts. A body penalty and a stricter success test raised real lifts from 4% to 63%.</p>
+
+<h3>It does exactly what it practiced</h3>
+<p>Trained with the arm straight up, the real robot first raised its arm from its folded home pose, then grabbed. Retraining from the home pose: about 85%.</p>
+<p class="note">Re-tested on 2,048 simulated robots.</p>
+</section>
+
+<section>
+<div class="rec">
+<h2><span class="n">6</span>We recommend</h2>
+<p><strong>Small steps:</strong> add difficulty gradually, test every stage.</p>
+<p style="margin-bottom:0">We suggest trying <strong>imitation learning first</strong> (not tested by us).</p>
+</div>
+</section>
+
+<section id="code">
+<h2>Code</h2>
+<p>Everything is in the <a href="https://github.com/clee0625/ManiMo-showcase">ManiMo-showcase repository</a>:</p>
+<div class="code">
+<div><code>robot/</code> · runs the trained policy on the real LanderPi</div>
+<div><code>sim/</code> · the same runtime in Isaac Sim, plus a measured egg scene</div>
+<div><code>training/</code> · Isaac Lab training task and BU SCC job scripts</div>
+<div><code>models/</code> · the trained egg + cube policy (ONNX)</div>
+</div>
+<p class="note">The LanderPi robot model comes from Hiwonder and is not included.</p>
+</section>
+
+<footer>
+Thanks: BU Shared Computing Cluster · RASTIC Arena<br>
+EC601, Boston University
+</footer>
+
+</div>
+</body>
+</html>

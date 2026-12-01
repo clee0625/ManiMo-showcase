@@ -1,0 +1,19 @@
+# sim_lidar_range.yaml - SIMULATION ONLY: imitate the MS200's hardware range limit (laser_filters).
+# Isaac Sim's RTX lidar profile publishes nothing when farRangeM is set to 13.4 m (tested 2026-10-29), so the
+# simulated scan comes out unlimited on /isaac/scan_full and this filter cuts it:
+#   /isaac/scan_full  --(LaserScanRangeFilter 0.1 .. 13.4 m)-->  /scan_raw   (= what the real MS200 driver publishes)
+# Then Hiwonder's own filter (peripherals/config/lidar_filters_config_ms200.yaml) makes /scan, same as the robot.
+# Range values: LanderPi user manual (Hiwonder wiki) - min 0.1 m, measurement radius 13.4 m.
+# Filter type and parameter names: the range filter block that is commented out in Hiwonder's
+# lidar_filters_config_ms200.yaml (laser_filters/LaserScanRangeFilter).
+/**:
+  ros__parameters:
+    filter1:
+      name: ms200_range
+      type: laser_filters/LaserScanRangeFilter
+      params:
+        use_message_range_limits: false
+        lower_threshold: 0.1
+        upper_threshold: 13.4
+        lower_replacement_value: -.inf
+        upper_replacement_value: .inf

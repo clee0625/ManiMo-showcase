@@ -1,0 +1,2 @@
+[isaaclab.tasks]
+landerpi = landerpi_reach

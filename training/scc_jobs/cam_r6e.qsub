@@ -1,0 +1,74 @@
+#!/bin/bash -l
+# cam_r6e.qsub (CJ 2026-11-25): job 2 of the night. Fine-tune the home-start model of job 8927949 (cam_r6h) on EGG-LIKE objects.
+# Code: users/<you>/camrl/task_r6e = task_r6h + LP_EGG (patch_r6e.py): lying capsules 40x54 .. 45x60 mm (diameter x length, ASSUMED range
+# for a US large egg) + 3 cubes of 30 mm, so the cube skill is kept. Capsules are handled as the existing lying-cylinder class.
+# Training line = r6's (SY's train_lp_lift_r6.qsub) + LP_HOME_P=0.5 LP_EGG=1 LP_SPAWNZ=-0.002 (a 45 mm capsule rests 22.5 mm up; r6's -0.008
+# would start it 5 mm inside the floor) LP_LR=1.0e-4, 1000 iterations, 4096 envs, seed 7.
+# Order: 1 start model, patched code, egg off, from home (must equal job 8927949's eval 6)  2 start model on eggs (baseline)  3 training
+#        4 new model: eggs from home  5 eggs from straight-up  6 cubes from home.   Results: logs/<you>/cam_r6e_summary.txt
+# Nothing is written to users/<teammate> or logs/<teammate>.
+#$ -P ece601
+#$ -N cam_r6e
+#$ -j y
+#$ -o /path/to/project/logs/<you>/
+#$ -m ea
+#$ -l h_rt=07:00:00
+#$ -l gpus=1
+#$ -l gpu_t=L40S
+#$ -pe omp 8
+#$ -l mem_per_core=4G
+PROJ=/path/to/project
+W=$PROJ/users/<you>/camrl
+L=$PROJ/logs/<you>
+T=$W/task_r6e
+PREV=8927949
+M1=$W/r6h_${PREV}/model_final.pt
+RUN=$W/r6e_${JOB_ID}
+S=$L/cam_r6e_summary.txt
+ITERS=1000
+EGGS="LP_EGG=1 LP_SPAWNZ=-0.002"
+export PYTHONUNBUFFERED=1
+mkdir -p "$RUN" || exit 1
+echo "job ${JOB_ID} $(date) on $(hostname): task_r6e cfg_lift $(md5sum $T/landerpi_reach/cfg_lift.py | cut -c1-8) lift_mdp $(md5sum $T/landerpi_reach/lift_mdp.py | cut -c1-8) | start $M1 $(md5sum $M1 | cut -c1-8)" | tee -a $S
+[ -f "$M1" ] && [ -f "$T/landerpi_reach/home_reset.py" ] && [ -f "$W/eval_lp_lift_v6.py" ] || { echo "missing start model / task code / eval script -> stop" | tee -a $S; exit 1; }
+EV="LP_ARM_EFFORT=0.6 LP_ARM_VEL=1.4 LP_AR_W=-0.05 LP_JV_W=-0.005 LP_MAX_H=0.12 LP_JL_W=-0.05 LP_LR=3.0e-4 LP_SCHED=fixed LP_TABLE_H=0.0 LP_JAW_FORCE=2.0 LP_RAND_MASS=0.01,0.08 LP_RAND_MU=0.2,0.8 LP_SHAPES=1 LP_DESC=1 LP_LYING=1 LP_BOXES=2 LP_CONES=0 LP_CONEOBS=1 LP_ARM_VEL=0.7 LP_EP_S=20 LP_CENTER_W=2.0 LP_HELDAR_W=-4.0 LP_REGRASP_W=-1.0 LP_MINW=0.020 LP_HELDUP=0.03 LP_CAM=1 LP_CAM_SCALE=0.5 LP_FP=1 LP_FP_PAD=0.05 LP_CAM_FOV=0 LP_SPAWNZ=-0.008 LP_DRIFT=0.06 LP_CAM_MIN=0.15 LP_CAM_DELAY_MAX=3 LP_OBJX=0.165 LP_OBJY=0.035 LP_RNGX=0.02 LP_RNGY=0.075 LP_LIFT_H=0.07 LP_WEAKDUP=2 LP_J1RULE=1 LP_ONLYCUBE=1 LP_REV_W=-0.5 LP_REV_THR=0.08 LP_IDLE_RST=45 LP_EMA=0.2 LP_PERSIST=6 LP_START_THR=0.04 LP_FREEZE_HELD=1"
+TR="LP_ARM_EFFORT=0.6 LP_ARM_VEL=1.4 LP_AR_W=-3.0 LP_JV_W=-0.3 LP_SLIP_W=-6.0 LP_DROP_W=-15.0 LP_MIN_BASE_DIST=0.12 LP_ZONE_W=-2.0 LP_STILL_W=-20.0 LP_MAX_H=0.12 LP_JL_W=-0.05 LP_LR=5.0e-5 LP_SCHED=fixed LP_TABLE_H=0.0 LP_JAW_FORCE=2.0 LP_RAND_MASS=0.01,0.08 LP_RAND_MU=0.2,0.8 LP_SHAPES=1 LP_DESC=1 LP_SMALL_DUP=0 LP_LYING=1 LP_BOXES=2 LP_CONES=0 LP_CONEOBS=1 LP_ARM_VEL=0.7 LP_EP_S=20 LP_CENTER_W=2.0 LP_HELDAR_W=-4.0 LP_REGRASP_W=-1.0 LP_MINW=0.020 LP_HELDUP=0.03 LP_ALIGN_W=1.0 LP_CAM=1 LP_CAM_SCALE=0.5 LP_FP=1 LP_FP_PAD=0.05 LP_CAM_FOV=1 LP_SPAWNZ=-0.008 LP_DRIFT=0.06 LP_CAM_MIN=0.15 LP_OBJY=0.035 LP_RNGX=0.02 LP_RNGY=0.075 LP_CAM_DELAY_MAX=3 LP_OBJX=0.165 LP_LIFT_H=0.07 LP_WEAKDUP=2 LP_J1RULE=1 LP_ONLYCUBE=1 LP_BLK_W=-2.0 LP_REV_W=-0.5 LP_REV_THR=0.08 LP_IDLE_RST=45 LP_EMA=0.2 LP_PERSIST=6 LP_START_THR=0.04 LP_FREEZE_HELD=1"
+# ev TAG MODEL EXTRA... : one eval on task_r6e; RES = "lift_ok lifted_once zero_drops_and_lifted"
+ev() {
+  local TAG=$1 MODEL=$2; shift 2
+  local LOG=$L/cam_r6e_${TAG}_${JOB_ID}.txt
+  echo "job ${JOB_ID} tag=$TAG model=$MODEL extra=[$*]" | tee -a "$LOG"
+  env -u DISPLAY timeout 600 "$PROJ/scripts/isaaclab_run.sh" env PYTHONPATH="$T" $EV "$@" \
+    EVAL_STEPS=900 REC_REST_Z=0.015 EVAL_MIN_BASE_DIST=0.12 EVAL_OUT="$RUN/eval_${TAG}.npz" \
+    ./isaaclab.sh -p "$W/eval_lp_lift_v6.py" --task Isaac-Lift-LanderPi --checkpoint "$MODEL" --num_envs 512 --device cuda:0 >> "$LOG" 2>&1
+  RC=$?
+  RES="$(grep 'lift_ok fraction of steps' "$LOG" | tail -1 | grep -oE 'mean [0-9.]+' | head -1 | cut -d' ' -f2) $(grep 'at least once' "$LOG" | tail -1 | grep -oE '[0-9.]+$') $(grep 'zero drops and lifted' "$LOG" | tail -1 | grep -oE '[0-9.]+$')"
+  echo "RESULT $TAG (exit $RC): lift_ok / lifted once / zero drops + lifted = $RES" | tee -a $S
+  grep -h "\[EGG\]\|\[HOME\] reset call 1:" "$LOG" | tail -2 | cut -c1-200 | sed 's/^/  /' | tee -a $S
+  grep -h "\[EVAL\] .* mm n=[0-9]* | lift " "$LOG" | tail -8 | sed 's/^/  /' | tee -a $S
+}
+ev 1_start_patch_eggoff_home $M1 LP_HOME_P=1
+R6="$(grep 'RESULT 6_new_from_home' $L/cam_r6h_summary.txt | tail -1 | sed 's/.*= //')"
+[ -n "${RES// /}" ] && [ "$RES" = "$R6" ] || { echo "STOP: task_r6e with egg off ($RES) differs from job $PREV eval 6 ($R6)" | tee -a $S; exit 0; }
+ev 2_start_eggs_home $M1 LP_HOME_P=1 $EGGS LP_EGG_CUBES=0
+[ "$RC" = "0" ] && [ -n "${RES// /}" ] && grep -q "\[EGG\] 5 lying capsules" $L/cam_r6e_2_start_eggs_home_${JOB_ID}.txt || { echo "STOP: the egg scene did not run (see cam_r6e_2_start_eggs_home_${JOB_ID}.txt)" | tee -a $S; exit 0; }
+# ---- training
+TL=$L/cam_r6e_train_${JOB_ID}.txt
+MARK=$RUN/.start_marker
+touch "$MARK"
+echo "training: start model + $ITERS it, eggs + 3 cubes, LP_HOME_P=0.5, LR 1.0e-4, 4096 envs, seed 7 ($(date))" | tee -a $S
+env -u DISPLAY timeout 21000 "$PROJ/scripts/isaaclab_run.sh" env PYTHONPATH="$T" $TR LP_HOME_P=0.5 $EGGS LP_LR=1.0e-4 \
+  ./isaaclab.sh -p scripts/reinforcement_learning/train.py --rl_library rsl_rl \
+  --task Isaac-Lift-LanderPi --checkpoint "$M1" --num_envs 4096 --max_iterations $ITERS --seed 7 --device cuda:0 >> "$TL" 2>&1
+echo "training exit code: $? ($(date))" | tee -a $S
+grep -h "\[SHAPES\] (kind" "$TL" | tail -1 | cut -c1-300 | sed 's/^/  /' | tee -a $S
+NEWRUN=$(find "$L/rsl_rl/lift_landerpi" -mindepth 1 -maxdepth 1 -type d -newer "$MARK" 2>/dev/null | sort | tail -1)
+LAST=$(ls -v "$NEWRUN"/model_*.pt 2>/dev/null | tail -1)
+echo "run folder: $NEWRUN | highest checkpoint: $LAST" | tee -a $S
+[ -n "$LAST" ] || { echo "STOP: no checkpoint" | tee -a $S; exit 0; }
+cp -p "$LAST" "$RUN/model_final.pt"
+[ -d "$NEWRUN/params" ] && cp -rp "$NEWRUN/params" "$RUN/params"
+ev 4_new_eggs_home $RUN/model_final.pt LP_HOME_P=1 $EGGS LP_EGG_CUBES=0
+ev 5_new_eggs_straight_up $RUN/model_final.pt $EGGS LP_EGG_CUBES=0
+ev 6_new_cubes_home $RUN/model_final.pt LP_HOME_P=1
+echo "model: $RUN/model_final.pt | done $(date)" | tee -a $S
