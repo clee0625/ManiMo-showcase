@@ -7,7 +7,7 @@ deep reinforcement learning in simulation (Isaac Lab, 4,096 robots per job on th
 
 **Project page:** https://clee0625.github.io/ManiMo-showcase/
 
-**Videos:** [the very first Isaac Sim test](https://www.youtube.com/watch?v=GNd_WP0xiPE) · [bad results](https://www.youtube.com/watch?v=3i7WgWg2fgU) · [fair results](https://www.youtube.com/watch?v=QJ6MgV2CbgA) · demo on the real robot: coming after final testing
+**Videos:** [the very first Isaac Sim test](https://www.youtube.com/watch?v=GNd_WP0xiPE) · [bad results](https://www.youtube.com/watch?v=3i7WgWg2fgU) · [fair results](https://www.youtube.com/watch?v=QJ6MgV2CbgA) · [demo on the real robot](https://www.youtube.com/watch?v=IlbDO6FGQC0)
 
 ## Results (simulation)
 
